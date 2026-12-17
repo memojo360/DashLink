@@ -13,6 +13,7 @@ import org.json.JSONObject
  */
 object CarProfiles {
     private const val PREFS_FILE = "car_profiles"
+    private const val HAIMA_8S_PROFILE = "Haima 8S (safe baseline)"
 
     /** Keys worth remembering per car; everything else in Settings is phone-wide, not car-specific. */
     private val PROFILE_KEYS = listOf(
@@ -32,7 +33,9 @@ object CarProfiles {
     private fun logger(context: Context) = dev.caraalink.diagnostics.DiagnosticLogger(context, "car-profiles")
 
     fun listProfiles(context: Context): List<String> =
-        store(context).all.keys.sorted()
+        (store(context).all.keys + HAIMA_8S_PROFILE).distinct().sorted()
+
+    fun isBuiltInProfile(name: String): Boolean = name == HAIMA_8S_PROFILE
 
     fun saveProfile(context: Context, name: String) {
         if (name.isBlank()) return
@@ -52,6 +55,23 @@ object CarProfiles {
 
     /** Returns false if [name] isn't a saved profile. */
     fun loadProfile(context: Context, name: String): Boolean {
+        if (name == HAIMA_8S_PROFILE) {
+            // Conservative diagnostic baseline; validate against the live
+            // Haima 8S display before treating these values as final.
+            val defaults = PreferenceManagerCompat.default(context)
+            defaults.edit()
+                .putString("car_orientation", "auto")
+                .putString("video_resolution_mode", "auto")
+                .putString("video_frame_rate", "30")
+                .putString("video_bitrate_kbps", "6000")
+                .putBoolean("video_dpi_auto", true)
+                .putString("aa_fill_mode", "fit")
+                .putString("aa_audio_route", "phone_direct")
+                .putBoolean("video_downscale_720p", true)
+                .apply()
+            logger(context).log("loaded built-in Haima 8S safe-baseline profile")
+            return true
+        }
         val json = store(context).getString(name, null) ?: return false
         val snapshot = JSONObject(json)
         val defaults = PreferenceManagerCompat.default(context)
