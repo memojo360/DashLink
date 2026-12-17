@@ -25,6 +25,7 @@ class AaVideoDecoder(private val width: Int, private val height: Int) {
     @Volatile private var inputFrames = 0L
     @Volatile private var outputFrames = 0L
     @Volatile private var codecConfigBuffers = 0L
+    @Volatile private var renderedFrames = 0L
 
     @Synchronized
     fun start(surface: Surface) {
@@ -41,6 +42,12 @@ class AaVideoDecoder(private val width: Int, private val height: Int) {
         }
         val inputs = LinkedBlockingQueue<Int>()
         val t = HandlerThread("AaVideoDecoder", Process.THREAD_PRIORITY_URGENT_DISPLAY).also { it.start() }
+        c.setOnFrameRenderedListener({ _, presentationTimeUs, nanoTime ->
+            val count = ++renderedFrames
+            if (count <= 5 || count % 60L == 0L) {
+                Log.i(TAG, "DIAG frame-rendered callback #" + count + " ptsUs=" + presentationTimeUs + " nanoTime=" + nanoTime)
+            }
+        }, Handler(t.looper))
         c.setCallback(object : MediaCodec.Callback() {
             override fun onInputBufferAvailable(codec: MediaCodec, index: Int) { inputs.offer(index) }
             override fun onOutputBufferAvailable(codec: MediaCodec, index: Int, info: MediaCodec.BufferInfo) {

@@ -50,6 +50,19 @@ class DeveloperToolsActivity : Activity() {
         root.addView(button("Save log to Downloads") { saveLogToDownloads() })
         root.addView(button("Clear logs") { clearLogs() })
 
+        root.addView(section("Haima 8S video diagnostics. Change a mode, then disconnect and reconnect Android Auto for it to take effect."))
+
+        root.addView(button("Toggle car-side color-bar test pattern") {
+            val enabled = !dev.caraalink.settings.AppSettings.haimaVideoTestPattern(this)
+            dev.caraalink.settings.AppSettings.setHaimaVideoTestPattern(this, enabled)
+            Toast.makeText(this, "Color-bar test pattern " + (if (enabled) "ON" else "OFF") + ". Reconnect Android Auto.", Toast.LENGTH_LONG).show()
+        })
+        root.addView(button("Toggle SurfaceView decoder renderer") {
+            val enabled = !dev.caraalink.settings.AppSettings.aaUseSurfaceView(this)
+            dev.caraalink.settings.AppSettings.setAaUseSurfaceView(this, enabled)
+            Toast.makeText(this, "SurfaceView renderer " + (if (enabled) "ON" else "OFF") + ". Reconnect Android Auto.", Toast.LENGTH_LONG).show()
+        })
+
         root.addView(section("Car Preview: starts (or attaches to) a real Android Auto session on this " +
             "phone, with decoded video and touch, for testing without the car."))
 

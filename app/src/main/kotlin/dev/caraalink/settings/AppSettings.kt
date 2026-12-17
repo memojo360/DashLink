@@ -171,6 +171,20 @@ object AppSettings {
             else -> AaAudioRoute.PHONE_DIRECT
         }
 
+    /** Show a test pattern on the car-side Presentation instead of decoded AA video. */
+    fun haimaVideoTestPattern(context: Context): Boolean =
+        prefs(context).getBoolean("haima_video_test_pattern", false)
+
+    fun setHaimaVideoTestPattern(context: Context, enabled: Boolean) =
+        prefs(context).edit().putBoolean("haima_video_test_pattern", enabled).apply()
+
+    /** Use SurfaceView rather than TextureView as the decoder output target. */
+    fun aaUseSurfaceView(context: Context): Boolean =
+        prefs(context).getBoolean("aa_use_surface_view", false)
+
+    fun setAaUseSurfaceView(context: Context, enabled: Boolean) =
+        prefs(context).edit().putBoolean("aa_use_surface_view", enabled).apply()
+
     fun updateAutoCheck(context: Context): Boolean =
         prefs(context).getBoolean("update_auto_check", true)
 }
