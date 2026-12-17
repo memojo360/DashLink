@@ -106,9 +106,10 @@ class SettingsActivity : AppCompatActivity() {
             val context = requireContext()
             android.app.AlertDialog.Builder(context)
                 .setTitle(name)
-                .setItems(arrayOf("Load", "Delete")) { _, which ->
+                .setItems(if (CarProfiles.isBuiltInProfile(name)) arrayOf("Load") else arrayOf("Load", "Delete")) { _, which ->
                     if (which == 0) {
                         CarProfiles.loadProfile(context, name)
+                        dev.caraalink.aa.AaReconnectBus.onVideoSettingsChanged?.invoke()
                         Toast.makeText(context, "Loaded \"$name\" -- reconnecting if AA is active", Toast.LENGTH_SHORT).show()
                     } else {
                         CarProfiles.deleteProfile(context, name)
