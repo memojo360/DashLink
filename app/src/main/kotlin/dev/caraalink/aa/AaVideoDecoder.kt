@@ -71,20 +71,21 @@ class AaVideoDecoder(private val width: Int, private val height: Int) {
         dev.caraalink.diagnostics.PerfStats.recordAaFrame(nal.size)
         var index: Int? = null
         try {
-            index = freeInputs.poll(30, TimeUnit.MILLISECONDS) ?: run {
+            val inputIndex = freeInputs.poll(30, TimeUnit.MILLISECONDS) ?: run {
                 dev.caraalink.diagnostics.PerfStats.aaDecoderMisses++
                 return
             }
-            val buffer = c.getInputBuffer(index)
+            index = inputIndex
+            val buffer = c.getInputBuffer(inputIndex)
             if (buffer == null) {
-                freeInputs.offer(index)
+                freeInputs.offer(inputIndex)
                 index = null
                 return
             }
             buffer.clear()
             if (nal.size > buffer.remaining()) {
                 Log.w(TAG, "dropping oversized H.264 input \${nal.size}B (codec buffer \${buffer.remaining()}B)")
-                c.queueInputBuffer(index, 0, 0, timestampUs, 0)
+                c.queueInputBuffer(inputIndex, 0, 0, timestampUs, 0)
                 index = null
                 return
             }
@@ -95,7 +96,8 @@ class AaVideoDecoder(private val width: Int, private val height: Int) {
             index = null
             if (config) Log.i(TAG, "submitted H.264 codec configuration (\${nal.size}B)")
         } catch (e: Exception) {
-            if (index != null) runCatching { c.queueInputBuffer(index, 0, 0, timestampUs, 0) }
+            val failedIndex = index
+            if (failedIndex != null) runCatching { c.queueInputBuffer(failedIndex, 0, 0, timestampUs, 0) }
             Log.w(TAG, "feed failed (\${nal.size}B)", e)
         }
     }
