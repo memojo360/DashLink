@@ -48,6 +48,8 @@ class AaCarPresentation(
 
     private var surface: Surface? = null
     private val touchLogger = dev.caraalink.diagnostics.DiagnosticLogger(context, "aa-touch")
+    private val videoLogger = dev.caraalink.diagnostics.DiagnosticLogger(context, "aa-render")
+    private var textureUpdates = 0L
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,16 +67,22 @@ class AaCarPresentation(
         texture.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
             override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
                 st.setDefaultBufferSize(videoWidth, videoHeight)
-                surface = Surface(st).also(onSurface)
+                surface = Surface(st).also { s ->
+                    videoLogger.log("DIAG surface available texture=${w}x${h} video=${videoWidth}x${videoHeight} valid=${s.isValid}")
+                    onSurface(s)
+                }
             }
             override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {}
             override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+                videoLogger.log("DIAG surface destroyed updates=$textureUpdates surfaceValid=${surface?.isValid}")
                 onSurface(null)
                 surface?.release()
                 surface = null
                 return true
             }
             override fun onSurfaceTextureUpdated(st: SurfaceTexture) {
+                textureUpdates++
+                if (textureUpdates <= 5 || textureUpdates % 60L == 0L) videoLogger.log("DIAG TextureView updated count=$textureUpdates size=${texture.width}x${texture.height} surfaceValid=${surface?.isValid}")
                 if (starting.visibility != View.GONE) starting.visibility = View.GONE
             }
         }
@@ -167,6 +175,7 @@ class AaCarPresentation(
         root.addView(area, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         root.addView(starting, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         dev.caraalink.diagnostics.PerfStats.attachHud(context, root)
+        videoLogger.log("DIAG presentation created display=${display.displayId} video=${videoWidth}x${videoHeight} margins=${widthMargin}x${heightMargin}")
         setContentView(root)
     }
 
