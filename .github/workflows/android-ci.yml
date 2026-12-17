@@ -9,7 +9,7 @@ run-name: >-
 
 on:
   push:
-    branches: [main]
+    branches: [main, haima-8s-compat]
   pull_request:
 
 permissions:
