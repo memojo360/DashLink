@@ -22,6 +22,9 @@ class AaVideoDecoder(private val width: Int, private val height: Int) {
     private var codec: MediaCodec? = null
     private var thread: HandlerThread? = null
     private var freeInputs = LinkedBlockingQueue<Int>()
+    @Volatile private var inputFrames = 0L
+    @Volatile private var outputFrames = 0L
+    @Volatile private var codecConfigBuffers = 0L
 
     @Synchronized
     fun start(surface: Surface) {
@@ -41,13 +44,17 @@ class AaVideoDecoder(private val width: Int, private val height: Int) {
         c.setCallback(object : MediaCodec.Callback() {
             override fun onInputBufferAvailable(codec: MediaCodec, index: Int) { inputs.offer(index) }
             override fun onOutputBufferAvailable(codec: MediaCodec, index: Int, info: MediaCodec.BufferInfo) {
-                runCatching { codec.releaseOutputBuffer(index, true) }
+                val count = ++outputFrames
+                if (count <= 5 || count % 60L == 0L) {
+                    Log.i(TAG, "DIAG output#$count size=${info.size} ptsUs=${info.presentationTimeUs} flags=${info.flags} surfaceValid=${surface.isValid}")
+                }
+                runCatching { codec.releaseOutputBuffer(index, true) }.onFailure { Log.e(TAG, "DIAG releaseOutputBuffer failed at output#$count", it) }
             }
             override fun onError(codec: MediaCodec, e: MediaCodec.CodecException) {
                 Log.e(TAG, "decoder error: \${e.diagnosticInfo}; recoverable=\${e.isRecoverable}; transient=\${e.isTransient}", e)
             }
             override fun onOutputFormatChanged(codec: MediaCodec, format: MediaFormat) {
-                Log.i(TAG, "decoder output format: $format")
+                Log.i(TAG, "DIAG decoder output format changed: $format")
             }
         }, Handler(t.looper))
         try {
@@ -91,6 +98,9 @@ class AaVideoDecoder(private val width: Int, private val height: Int) {
             }
             buffer.put(nal)
             val config = isCodecConfig(nal)
+            if (config) codecConfigBuffers++ else inputFrames++
+            val count = if (config) codecConfigBuffers else inputFrames
+            if (count <= 5 || count % 60L == 0L) Log.i(TAG, "DIAG input config=$config count=$count bytes=${nal.size} tsUs=$timestampUs surfaceValid=${runCatching { c.outputFormat }.isSuccess}")
             c.queueInputBuffer(index, 0, nal.size, timestampUs,
                 if (config) MediaCodec.BUFFER_FLAG_CODEC_CONFIG else 0)
             index = null
