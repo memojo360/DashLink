@@ -23,8 +23,8 @@ android {
         applicationId = "io.github.nazall.otobridge"
         minSdk = 29
         targetSdk = 34
-        versionCode = 13
-        versionName = "2.0.5-haima8s-encoded-frame-verify"
+        versionCode = 14
+        versionName = "2.0.6-haima8s-protocol-diag"
         buildConfigField("String", "GIT_SHA", "\"${gitSha()}\"")
     }
 
