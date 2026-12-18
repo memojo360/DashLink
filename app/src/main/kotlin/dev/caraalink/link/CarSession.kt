@@ -473,7 +473,7 @@ class CarSession(
             pendingRequests = 0
             pullQueue.clear()
         }
-        logger.log("data stream open; encoded so far=$framesEncoded, requesting keyframe")
+        logger.log("DIAG data stream open local=${stream.localId} capture=$config codecConfigBytes=${codecConfig?.size ?: 0} codecConfigNals=${codecConfig?.let { h264NalTypes(it) } ?: "pending"} encodedSoFar=$framesEncoded; requesting keyframe")
         ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.STREAMING) }
         encoder?.requestKeyFrame()
         display.redraw()
@@ -522,13 +522,39 @@ class CarSession(
     private fun sendFrameLocked(stream: MirrorStream, frame: ByteArray) {
         val cfg = codecConfig
         if (!configSent && cfg != null) {
-            stream.write(MirrorDataChannel.frame(cfg) + MirrorDataChannel.frame(frame))
+            val packet = MirrorDataChannel.frame(cfg) + MirrorDataChannel.frame(frame)
+            if (framesSent < 5L) {
+                logger.log("DIAG first video payload framing config=${cfg.size}B nals=${h264NalTypes(cfg)} frame=${frame.size}B nals=${h264NalTypes(frame)} combined=${packet.size}B")
+            }
+            stream.write(packet)
             configSent = true
         } else {
+            if (framesSent < 5L) logger.log("DIAG video payload framing frame=${frame.size}B nals=${h264NalTypes(frame)}")
             stream.write(MirrorDataChannel.frame(frame))
         }
         framesSent++
         if (framesSent <= 5 || framesSent % 60L == 0L) logger.log("DIAG mirror frame handed to transport #$framesSent bytes=${frame.size} stream=${stream.localId}")
+    }
+
+    /** Summarize Annex-B H.264 NAL unit types without logging video contents. */
+    private fun h264NalTypes(data: ByteArray): String {
+        val types = linkedSetOf<Int>()
+        var i = 0
+        while (i + 3 < data.size) {
+            val start = when {
+                data[i] == 0.toByte() && data[i + 1] == 0.toByte() && data[i + 2] == 1.toByte() -> i + 3
+                i + 4 < data.size && data[i] == 0.toByte() && data[i + 1] == 0.toByte() &&
+                    data[i + 2] == 0.toByte() && data[i + 3] == 1.toByte() -> i + 4
+                else -> -1
+            }
+            if (start >= 0) {
+                if (start < data.size) types.add(data[start].toInt() and 0x1F)
+                i = start + 1
+            } else {
+                i++
+            }
+        }
+        return if (types.isEmpty()) "unknown" else types.joinToString(",")
     }
 
     private fun onEncodedFrame(data: ByteArray, isConfig: Boolean, isKey: Boolean) {
@@ -540,6 +566,7 @@ class CarSession(
             if (isConfig) {
                 codecConfig = data
                 configSent = false
+                logger.log("DIAG H264 codec config captured bytes=${data.size} nalTypes=${h264NalTypes(data)}")
                 return
             }
             val stream = dataStream ?: return
