@@ -231,6 +231,18 @@ class MirrorDataChannel(
         fun frame(data: ByteArray): ByteArray =
             ByteBuffer.allocate(4 + data.size).order(ByteOrder.LITTLE_ENDIAN).putInt(data.size).put(data).array()
 
+        /**
+         * Send SPS/PPS and the first IDR as one access unit. Some Carbit receiver
+         * implementations may consume exactly one length-prefixed unit per pull;
+         * placing two length-prefixed units in one response is therefore unsafe.
+         */
+        fun frameWithCodecConfig(codecConfig: ByteArray, keyFrame: ByteArray): ByteArray {
+            val accessUnit = ByteArray(codecConfig.size + keyFrame.size)
+            codecConfig.copyInto(accessUnit, 0)
+            keyFrame.copyInto(accessUnit, codecConfig.size)
+            return frame(accessUnit)
+        }
+
         val NO_FRAME = ByteArray(4)
     }
 }
