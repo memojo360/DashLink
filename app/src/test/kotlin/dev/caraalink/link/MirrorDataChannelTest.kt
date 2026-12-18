@@ -66,6 +66,20 @@ class MirrorDataChannelTest {
         assertEquals(0x7F02, type)
     }
 
+    @Test
+    fun `codec config and keyframe are combined under one length prefix`() {
+        val config = byteArrayOf(0, 0, 0, 1, 0x67, 1)
+        val keyframe = byteArrayOf(0, 0, 0, 1, 0x65, 2, 3)
+
+        val packet = MirrorDataChannel.frameWithCodecConfig(config, keyframe)
+
+        val bb = ByteBuffer.wrap(packet).order(ByteOrder.LITTLE_ENDIAN)
+        assertEquals(config.size + keyframe.size, bb.int)
+        val accessUnit = ByteArray(bb.remaining())
+        bb.get(accessUnit)
+        assertEquals(config.toList() + keyframe.toList(), accessUnit.toList())
+    }
+
     private fun req(type: Int, body: ByteArray): ByteArray =
         ByteBuffer.allocate(8 + body.size).order(ByteOrder.LITTLE_ENDIAN)
             .putShort(type.toShort()).putShort(body.size.toShort()).putInt(0).put(body).array()
