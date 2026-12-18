@@ -522,9 +522,9 @@ class CarSession(
     private fun sendFrameLocked(stream: MirrorStream, frame: ByteArray) {
         val cfg = codecConfig
         if (!configSent && cfg != null) {
-            val packet = MirrorDataChannel.frame(cfg) + MirrorDataChannel.frame(frame)
+            val packet = MirrorDataChannel.frameWithCodecConfig(cfg, frame)
             if (framesSent < 5L) {
-                logger.log("DIAG first video payload framing config=${cfg.size}B nals=${h264NalTypes(cfg)} frame=${frame.size}B nals=${h264NalTypes(frame)} combined=${packet.size}B")
+                logger.log("DIAG single-AU video payload config=${cfg.size}B nals=${h264NalTypes(cfg)} keyframe=${frame.size}B nals=${h264NalTypes(frame)} accessUnit=${cfg.size + frame.size}B wirePayload=${packet.size}B lengthPrefixes=1")
             }
             stream.write(packet)
             configSent = true
