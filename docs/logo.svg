@@ -1,9 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="500" height="160" viewBox="0 0 500 160" role="img" aria-label="OtoBridge">
-  <rect width="500" height="160" rx="24" fill="#0F766E"/>
-  <g fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M32 102 H152"/>
-    <path d="M44 102 Q92 4 140 102"/>
-    <path d="M68 102 V65 M92 102 V53 M116 102 V65"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="180" viewBox="0 0 560 180" role="img" aria-label="DashLink">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#102A38"/><stop offset="1" stop-color="#0A0E12"/></linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5EEAD4"/><stop offset="1" stop-color="#22D3EE"/></linearGradient>
+  </defs>
+  <rect width="560" height="180" rx="28" fill="url(#bg)"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M56 59 Q90 27 124 59 M67 72 Q90 53 113 72" stroke="url(#accent)" stroke-width="8"/>
+    <path d="M40 112 L49 86 Q52 78 62 78 H118 Q128 78 131 88 L141 112 Q148 115 148 124 V139 H32 V124 Q32 115 40 112Z" stroke="#E8F1F2" stroke-width="7" fill="#173746"/>
+    <path d="M57 98 H123" stroke="#5EEAD4" stroke-width="6"/>
+    <circle cx="56" cy="139" r="9" fill="#5EEAD4" stroke="none"/><circle cx="124" cy="139" r="9" fill="#5EEAD4" stroke="none"/>
   </g>
-  <text x="178" y="100" fill="#FFFFFF" font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="58" font-weight="700" letter-spacing="-1">OtoBridge</text>
+  <text x="180" y="119" fill="#E8F1F2" font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="64" font-weight="750" letter-spacing="-2">DashLink</text>
+  <path d="M184 139 H464" stroke="url(#accent)" stroke-width="4" stroke-linecap="round"/>
 </svg>

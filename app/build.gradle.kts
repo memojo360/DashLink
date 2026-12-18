@@ -20,11 +20,12 @@ android {
     compileSdk = 34
 
     defaultConfig {
+        // Keep the application ID stable so this installs as an update to the proven 2.1.0 build.
         applicationId = "io.github.nazall.otobridge"
         minSdk = 29
         targetSdk = 34
-        versionCode = 16
-        versionName = "2.1.0-haima8s-stable"
+        versionCode = 17
+        versionName = "2.2.0"
         buildConfigField("String", "GIT_SHA", "\"${gitSha()}\"")
     }
 
