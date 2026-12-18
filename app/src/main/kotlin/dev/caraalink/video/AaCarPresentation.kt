@@ -243,11 +243,17 @@ class AaCarPresentation(
 
 /** Static color-bar target for isolating the virtual-display and CarbitLink output path. */
 private class AaVideoTestPatternView(context: Context) : View(context) {
+    private val logger = dev.caraalink.diagnostics.DiagnosticLogger(context, "aa-render")
+    private var drawCount = 0L
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.LEFT }
     private val bars = intArrayOf(Color.WHITE, Color.YELLOW, Color.CYAN, Color.GREEN, Color.MAGENTA, Color.RED, Color.BLUE, Color.BLACK)
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        drawCount++
+        if (drawCount <= 5 || drawCount % 60L == 0L) {
+            logger.log("DIAG color-bar onDraw #${drawCount} view=${width}x$height canvas=${canvas.width}x${canvas.height}")
+        }
         val barHeight = height * 0.72f
         val barWidth = width.toFloat() / bars.size
         bars.forEachIndexed { index, color ->
