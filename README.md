@@ -1,7 +1,3 @@
- <p align="center">
-  <img src="docs/logo.svg" alt="DashLink" width="420" />
-</p>
-
 <p align="center">
   <b>Bring Android Auto to car screens that support CarbitLink, EasyConnection or QDLink.</b><br />
   Free and open source. Connect by USB cable or your phone's hotspot.
@@ -17,9 +13,7 @@ DashLink runs on your Android phone, starts a local Android Auto session and for
 
 The project includes compatibility improvements tested specifically with the **Haima 8S infotainment system**.
 
-<p align="center">
-  <img src="docs/screenshots/home.png" alt="DashLink home screen" height="420" />
-</p>
+
 
 ## Status
 
