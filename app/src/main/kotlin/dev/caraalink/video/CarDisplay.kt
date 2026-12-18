@@ -42,8 +42,10 @@ class CarDisplay(
         if (existing == null) {
             val dm = context.getSystemService(DisplayManager::class.java)
             carDisplay = dm.createVirtualDisplay("CarAALink", w, h, dpi, surface, 0)
+            logger.log("DIAG createVirtualDisplay result=${carDisplay != null} size=${w}x${h} dpi=$dpi surfaceValid=${surface.isValid}")
             if (carDisplay == null) logger.log("createVirtualDisplay returned null -- the car gets no picture")
         } else {
+            logger.log("DIAG resize/rebind virtual display id=${existing.display.displayId} size=${w}x${h} dpi=$dpi surfaceValid=${surface.isValid}")
             existing.resize(w, h, dpi)
             existing.surface = surface
         }
