@@ -32,7 +32,6 @@ class CarVideoEncoder(
     private var outputPayloads = 0L
     private var outputBytes = 0L
     private var emptyOutputs = 0L
-    @Volatile private var frameVerifier: EncodedFrameVerifier? = null
 
     fun start() {
         val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
@@ -70,9 +69,6 @@ class CarVideoEncoder(
                         if (outputPayloads <= 5 || outputPayloads % 60L == 0L) {
                             log("DIAG encoder output #${outputPayloads} callback=${outputCallbacks} bytes=${info.size} totalBytes=${outputBytes} ptsUs=${info.presentationTimeUs} flags=${info.flags} config=${isConfig} key=${isKey}")
                         }
-                        // Decode the exact encoded access units independently and inspect real output pixels.
-                        // This diagnostic branch is isolated from the live CarbitLink transport.
-                        frameVerifier?.feed(info.presentationTimeUs, bytes, isConfig, isKey)
                         onFrame(bytes, isConfig, isKey)
                     } else {
                         emptyOutputs++
@@ -107,13 +103,6 @@ class CarVideoEncoder(
             codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
         }
         inputSurface = codec.createInputSurface()
-        // Start the loopback decoder before the encoder so its SPS/PPS and first IDR are not missed.
-        try {
-            frameVerifier = EncodedFrameVerifier(width, height, log).also { it.start() }
-        } catch (e: Exception) {
-            log("DIAG encoded-loopback unavailable: $e")
-            frameVerifier = null
-        }
         codec.start()
         log("DIAG encoder started: ${codec.name} ${width}x$height ${fps}fps ${bitRate}bps inputSurfaceValid=${inputSurface.isValid}")
     }
@@ -126,8 +115,6 @@ class CarVideoEncoder(
     fun release() {
         if (released) return
         released = true
-        frameVerifier?.stop()
-        frameVerifier = null
         runCatching { codec.stop() }
         runCatching { codec.release() }
         runCatching { inputSurface.release() }
