@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -178,17 +179,26 @@ fun Byline(modifier: Modifier = Modifier) {
     )
 }
 
-/** "OTOBRIDGE" wordmark with the settings gear. */
+/** DashLink wordmark, compact brand mark and settings action. */
 @Composable
 fun DashTopBar(onOpenSettings: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 8.dp),
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Column {
-            Text(stringResource(R.string.app_name).uppercase(), color = Dash.Teal, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
-            Byline()
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(
+                Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(Dash.GlowTeal)
+                    .border(BorderStroke(1.dp, Dash.Teal.copy(alpha = 0.35f)), RoundedCornerShape(13.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(painterResource(R.drawable.ic_dashlink_mark), contentDescription = null, tint = Dash.Teal, modifier = Modifier.size(29.dp))
+            }
+            Column {
+                Text(stringResource(R.string.app_name), color = Dash.Text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.2.sp)
+                Byline()
+            }
         }
         IconButton(onClick = onOpenSettings) {
             Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings), tint = Dash.Teal)

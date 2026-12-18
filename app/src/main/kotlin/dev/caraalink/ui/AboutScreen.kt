@@ -25,7 +25,7 @@ import dev.caraalink.BuildConfig
 import dev.caraalink.R
 
 private const val CREDIT_URL = "https://github.com/JObersi10/CarAALink"
-private const val SOURCE_URL = "https://github.com/Naz-All/OtoBridge"
+private const val SOURCE_URL = "https://github.com/memojo360/OtoBridge"
 private const val LICENSE_URL = "$SOURCE_URL/blob/main/LICENSE"
 private const val ALL_CREDITS_URL = "$SOURCE_URL#credits"
 

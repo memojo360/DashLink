@@ -1,91 +1,62 @@
 <p align="center">
-  <img src="docs/logo.svg" alt="OtoBridge" width="420" />
+  <img src="docs/logo.svg" alt="DashLink" width="420" />
 </p>
 
 <p align="center">
-  <b>Android Auto on car screens that only have CarbitLink or QDLink.</b><br />
-  Free and open source. By cable or over your phone's hotspot.
+  <b>Bring Android Auto to car screens that only offer CarbitLink, EasyConnection or QDLink.</b><br />
+  Free and open source. Connect by USB or your phone's hotspot.
 </p>
 
-<p align="center">English · <a href="README.id.md">Bahasa Indonesia</a></p>
+DashLink runs on your Android phone, starts a local Android Auto head-unit session and connects it to a compatible car display. Touch input from the car display is routed back to Android Auto.
 
-Many head units only offer CarbitLink (also called EasyConnection) or QDLink phone mirroring. OtoBridge runs on your phone, starts a local Android Auto session and sends it to the car. Touches on the car screen go back to Android Auto.
+## Project status
 
-<p align="center">
-  <img src="docs/screenshots/home.png" alt="OtoBridge home screen" height="420" />
-</p>
+**DashLink 2.2.0** is the branded continuation of the Haima 8S-compatible 2.1.0 stable build. This release focuses on the app identity and interface; the working USB, wireless, video and transport implementation is intentionally retained.
 
-## Status
-
-OtoBridge 2.0.0 has not been tested in a car yet. Its unit tests pass, and the app finds the phone's hotspot on a real phone. The first APK will be published after a test drive. Until then, [build it yourself](#building).
-
-## Will it work in my car?
-
-These results were reported for AA Bridge, the app OtoBridge is based on:
-
-- **Tested by its author:** 2026 Geely Emgrand, with CarbitLink over cable and wireless, and with QDLink over cable.
-- **Reported by owners:** Geely Atlas Pro 2023 (CarbitLink, cable), Livan X3 Pro (CarbitLink), Chery Tiggo 8 (QDLink), BAIC BJ30 and Changan CS35 Plus.
-
-Other cars with CarbitLink, EasyConnection or a "phone link" app may work too. If you try one, open an [issue](../../issues) with the car model and year, the name of the phone-link app on the car screen, cable or hotspot, and whether it worked.
+The Haima 8S compatibility work is documented in [HAIMA_8S_COMPATIBILITY.md](HAIMA_8S_COMPATIBILITY.md). Please report test results with the phone model, car model/year, connection method and diagnostic logs.
 
 ## What you need
 
 - An Android 10 or newer phone with Android Auto
-- A car whose screen has CarbitLink, EasyConnection or QDLink
+- A compatible car screen with CarbitLink, EasyConnection or QDLink
 - A USB data cable, or your phone's hotspot
 
 ## Setup
 
-The app walks you through this the first time:
+The app guides you through the initial setup:
 
-1. Allow notifications, location and the microphone.
-2. Turn on Android Auto developer mode: open Android Auto settings and tap Version 10 times.
-3. Start Android Auto's server: tap ⋮, then Start head unit server.
-4. Connect to your car:
-   - **Cable:** plug the phone into the car's own USB port, then choose OtoBridge and Always.
-   - **Hotspot:** turn on the phone's hotspot, join it from the car, and keep the car screen on the phone-link page. Then tap Connect without a cable.
+1. Allow the requested permissions.
+2. Enable Android Auto developer mode.
+3. Start Android Auto's head-unit server.
+4. Connect by USB, or connect the car to your phone's hotspot and start a wireless session.
 
-If you have AA Bridge installed, uninstall it first. Both apps answer the same car connection.
+## Troubleshooting
 
-## If something goes wrong
-
-- **"Android Auto needs a tap":** Android Auto's server stops when the phone restarts. Tap the notification, then ⋮ and Start head unit server.
-- **Stuck on "Starting…":** go to Settings → Apps → Android Auto → Force stop, then start the server again.
-- **"Charging only":** the cable or the USB port carries no data. Try a data cable in the car's own USB port.
-- **The QDLink app opens instead:** go to Settings → Apps → QDLink → Open by default, clear it, then plug in again and choose OtoBridge.
-
-## Known limits
-
-- Android Auto's developer mode is not an official feature, so an Android Auto update can break it.
-- QDLink cars work over cable only.
+- **Android Auto needs a tap:** open Android Auto, tap the three-dot menu, and start the head-unit server.
+- **Black car display:** keep the car's phone-link screen open, check the USB data connection, and send DashLink diagnostic logs.
+- **Charging only:** the cable or port is not carrying data. Try a known data cable and the car's dedicated USB data port.
+- **Wireless discovery fails:** keep Wi-Fi enabled and confirm the car is connected to the phone's hotspot.
 
 ## Building
 
-Needs JDK 17 and the Android SDK.
+Requires JDK 17 and Android SDK platform/build tools 34.
 
 ```bash
 ./gradlew assembleDebug
+./gradlew testDebugUnitTest
 ```
 
-Release builds are signed only when `keystore.properties` (storeFile, storePassword, keyAlias, keyPassword) is in the project root. It is gitignored.
+Debug builds use the repository's shared debug signing key so test APKs can update one another. Release builds require a local, gitignored `keystore.properties`.
 
 ## Credits
 
-OtoBridge is a modified version of other people's work, and their commits are kept in this repository's history:
+DashLink preserves the upstream project lineage and licenses:
 
-- [AA Bridge](https://github.com/alimorgaan/AA-Bridge) by Ali Morgan (alimorgaan), the app this one was forked from
-- [CarAALink](https://github.com/JObersi10/CarAALink) by JObersi10, which AA Bridge is based on
-- [aasdk](https://github.com/opencardev/aasdk), the source of the Android Auto head unit certificate, see [PROVENANCE.md](app/src/main/assets/aa/PROVENANCE.md)
-
-Changes since AA Bridge 1.3.0, made by Naz-All in December 2026:
-
-- Connecting over the phone's hotspot, ported from the AA Bridge 1.4.5 APK
-- Reassembly of interleaved video fragments, which caused overlapping map pictures
-- Detection of cables and ports that only charge
-- New name, app ID and update source; donation prompts removed
+- [OtoBridge](https://github.com/Naz-All/OtoBridge), the immediate upstream project
+- [AA Bridge](https://github.com/alimorgaan/AA-Bridge)
+- [CarAALink](https://github.com/JObersi10/CarAALink)
+- [aasdk](https://github.com/opencardev/aasdk), including the documented Android Auto certificate provenance
 
 ## License
 
-GPL-3.0, see [LICENSE](LICENSE). It comes with no warranty.
-
-Android Auto is a trademark of Google LLC. OtoBridge is not affiliated with Google or the makers of CarbitLink or QDLink.
+GPL-3.0. See [LICENSE](LICENSE). DashLink is not affiliated with Google or the makers of CarbitLink or QDLink.
