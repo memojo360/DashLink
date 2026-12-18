@@ -91,6 +91,8 @@ class AdbTransport(
     private val streams = ConcurrentHashMap<Int, Stream>()
     private val nextLocalId = AtomicInteger(1)
     private val writeLock = Any()
+    private var videoUsbPackets = 0L
+    private var videoUsbBytes = 0L
     @Volatile private var maxData = 4096
     private var readThread: Thread? = null
 
@@ -249,11 +251,19 @@ class AdbTransport(
             .putInt(cmd).putInt(arg0).putInt(arg1).putInt(payload.size)
             .putInt(payload.sumOf { it.toInt() and 0xFF })
             .putInt(cmd xor -1).array()
+        val txStream = if (cmd == CMD_WRTE) streams[arg0] else null
         try {
             synchronized(writeLock) {
                 conn.output.write(header)
                 if (payload.isNotEmpty()) conn.output.write(payload)
                 conn.output.flush()
+            }
+            if (txStream?.service == "tcp:10920") {
+                videoUsbPackets++
+                videoUsbBytes += 24L + payload.size
+                if (videoUsbPackets <= 5 || videoUsbPackets % 50L == 0L) {
+                    logger.log("DIAG USB TX video packet #${videoUsbPackets} payload=${payload.size} cumulativeWireBytes=${videoUsbBytes} local=${txStream.localId} remote=${txStream.remoteId}")
+                }
             }
         } catch (e: IOException) {
             logger.log("write failed: ${e.message}")
