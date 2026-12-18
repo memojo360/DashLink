@@ -369,7 +369,17 @@ class CarSession(
                     val dec = dev.caraalink.aa.AaVideoDecoder(config.resolution.width, config.resolution.height)
                     dec.start(surface)
                     aaDecoder = dec
-                    myProbe?.attachVideoSink { ts, nal -> aaDecoder?.feed(ts, nal) }
+                    logger.log("DIAG AA decoder surface attached valid=${surface.isValid} size=${config.resolution.width}x${config.resolution.height}")
+                    var aaNalCount = 0L
+                    var aaNalBytes = 0L
+                    myProbe?.attachVideoSink { ts, nal ->
+                        aaNalCount++
+                        aaNalBytes += nal.size
+                        if (aaNalCount <= 5 || aaNalCount % 60L == 0L) {
+                            logger.log("DIAG AA->decoder input #${aaNalCount} bytes=${nal.size} totalBytes=${aaNalBytes} ptsUs=${ts}")
+                        }
+                        aaDecoder?.feed(ts, nal)
+                    }
                 } else {
                     // End the session for real when leaving AA, not on a restart's teardown.
                     if (display.mode != dev.caraalink.video.CarDisplay.Mode.AA &&
@@ -425,6 +435,7 @@ class CarSession(
             pullQueue.clear()
         }
         encoder = enc
+        logger.log("DIAG attaching encoder surface to car display valid=${enc.inputSurface.isValid} size=${config.encodeWidth}x${config.encodeHeight}")
         display.attach(enc.inputSurface, config.encodeWidth, config.encodeHeight)
         // First point the car display exists; once per session, since every CONFIG_CAPTURE lands here.
         if (!autoLaunchedAa) {
@@ -462,7 +473,7 @@ class CarSession(
             pendingRequests = 0
             pullQueue.clear()
         }
-        logger.log("data stream open; encoded so far=$framesEncoded, requesting keyframe")
+        logger.log("DIAG data stream open local=${stream.localId} capture=$config codecConfigBytes=${codecConfig?.size ?: 0} codecConfigNals=${codecConfig?.let { h264NalTypes(it) } ?: "pending"} encodedSoFar=$framesEncoded; requesting keyframe")
         ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.STREAMING) }
         encoder?.requestKeyFrame()
         display.redraw()
@@ -511,24 +522,51 @@ class CarSession(
     private fun sendFrameLocked(stream: MirrorStream, frame: ByteArray) {
         val cfg = codecConfig
         if (!configSent && cfg != null) {
-            stream.write(MirrorDataChannel.frame(cfg) + MirrorDataChannel.frame(frame))
+            val packet = MirrorDataChannel.frameWithCodecConfig(cfg, frame)
+            if (framesSent < 5L) {
+                logger.log("DIAG single-AU video payload config=${cfg.size}B nals=${h264NalTypes(cfg)} keyframe=${frame.size}B nals=${h264NalTypes(frame)} accessUnit=${cfg.size + frame.size}B wirePayload=${packet.size}B lengthPrefixes=1")
+            }
+            stream.write(packet)
             configSent = true
         } else {
+            if (framesSent < 5L) logger.log("DIAG video payload framing frame=${frame.size}B nals=${h264NalTypes(frame)}")
             stream.write(MirrorDataChannel.frame(frame))
         }
         framesSent++
-        if (framesSent <= 3 || framesSent % 300 == 0L) logger.log("frame sent #$framesSent (${frame.size} bytes)")
+        if (framesSent <= 5 || framesSent % 60L == 0L) logger.log("DIAG mirror frame handed to transport #$framesSent bytes=${frame.size} stream=${stream.localId}")
+    }
+
+    /** Summarize Annex-B H.264 NAL unit types without logging video contents. */
+    private fun h264NalTypes(data: ByteArray): String {
+        val types = linkedSetOf<Int>()
+        var i = 0
+        while (i + 3 < data.size) {
+            val start = when {
+                data[i] == 0.toByte() && data[i + 1] == 0.toByte() && data[i + 2] == 1.toByte() -> i + 3
+                i + 4 < data.size && data[i] == 0.toByte() && data[i + 1] == 0.toByte() &&
+                    data[i + 2] == 0.toByte() && data[i + 3] == 1.toByte() -> i + 4
+                else -> -1
+            }
+            if (start >= 0) {
+                if (start < data.size) types.add(data[start].toInt() and 0x1F)
+                i = start + 1
+            } else {
+                i++
+            }
+        }
+        return if (types.isEmpty()) "unknown" else types.joinToString(",")
     }
 
     private fun onEncodedFrame(data: ByteArray, isConfig: Boolean, isKey: Boolean) {
         framesEncoded++
         if (!isConfig) dev.caraalink.diagnostics.PerfStats.recordMirrorFrame(data.size)
-        if (framesEncoded <= 2) logger.log("encoder output #$framesEncoded config=$isConfig key=$isKey ${data.size} bytes")
+        if (framesEncoded <= 5 || framesEncoded % 60L == 0L) logger.log("DIAG session encoder output #$framesEncoded config=$isConfig key=$isKey ${data.size} bytes streamOpen=${dataStream != null}")
         val pull = (config?.wantFps ?: 0) == 0
         synchronized(frameLock) {
             if (isConfig) {
                 codecConfig = data
                 configSent = false
+                logger.log("DIAG H264 codec config captured bytes=${data.size} nalTypes=${h264NalTypes(data)}")
                 return
             }
             val stream = dataStream ?: return

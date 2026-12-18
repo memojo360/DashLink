@@ -28,6 +28,10 @@ class CarVideoEncoder(
     lateinit var inputSurface: Surface
         private set
     @Volatile private var released = false
+    private var outputCallbacks = 0L
+    private var outputPayloads = 0L
+    private var outputBytes = 0L
+    private var emptyOutputs = 0L
 
     fun start() {
         val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
@@ -52,6 +56,7 @@ class CarVideoEncoder(
             override fun onOutputBufferAvailable(codec: MediaCodec, index: Int, info: MediaCodec.BufferInfo) {
                 if (released) return
                 try {
+                    outputCallbacks++
                     val buf = codec.getOutputBuffer(index)
                     if (buf != null && info.size > 0) {
                         val bytes = ByteArray(info.size)
@@ -59,7 +64,17 @@ class CarVideoEncoder(
                         buf.get(bytes)
                         val isConfig = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
                         val isKey = info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0
+                        outputPayloads++
+                        outputBytes += info.size
+                        if (outputPayloads <= 5 || outputPayloads % 60L == 0L) {
+                            log("DIAG encoder output #${outputPayloads} callback=${outputCallbacks} bytes=${info.size} totalBytes=${outputBytes} ptsUs=${info.presentationTimeUs} flags=${info.flags} config=${isConfig} key=${isKey}")
+                        }
                         onFrame(bytes, isConfig, isKey)
+                    } else {
+                        emptyOutputs++
+                        if (emptyOutputs <= 3 || emptyOutputs % 120L == 0L) {
+                            log("DIAG encoder empty output #${emptyOutputs} callback=${outputCallbacks} size=${info.size} flags=${info.flags} ptsUs=${info.presentationTimeUs} bufferNull=${buf == null}")
+                        }
                     }
                     codec.releaseOutputBuffer(index, false)
                 } catch (e: IllegalStateException) {
@@ -89,7 +104,7 @@ class CarVideoEncoder(
         }
         inputSurface = codec.createInputSurface()
         codec.start()
-        log("encoder started: ${codec.name} ${width}x$height ${fps}fps ${bitRate}bps")
+        log("DIAG encoder started: ${codec.name} ${width}x$height ${fps}fps ${bitRate}bps inputSurfaceValid=${inputSurface.isValid}")
     }
 
     fun requestKeyFrame() {

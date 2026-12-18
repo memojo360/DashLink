@@ -145,9 +145,14 @@ class MirrorControlChannel(
                 val rly = ByteBuffer.allocate(if (cfg.supportExtendProtocol != 0) 9 else 8).order(ByteOrder.LITTLE_ENDIAN)
                     .putInt(H264).putShort(cfg.encodeWidth.toShort()).putShort(cfg.encodeHeight.toShort())
                 if (cfg.supportExtendProtocol != 0) rly.put(cfg.supportExtendProtocol.toByte())
+                logger.log("DIAG CONFIG_CAPTURE reply codec=H264 width=${cfg.encodeWidth} height=${cfg.encodeHeight} ext=${cfg.supportExtendProtocol}")
                 stream.write(req(0x11, rly.array()))
             }
-            REQ_DATA_START -> stream.write(req(if (host.onStartVideo()) 0x71 else RLY_INIT_FAILED, null))
+            REQ_DATA_START -> {
+                val started = host.onStartVideo()
+                logger.log("DIAG DATA_START reply=${if (started) "0x71" else "0x7F05"} encoderReady=$started")
+                stream.write(req(if (started) 0x71 else RLY_INIT_FAILED, null))
+            }
             REQ_SCREEN_EVENT -> {
                 if (body.size < 10) return
                 val bb = ByteBuffer.wrap(body).order(ByteOrder.LITTLE_ENDIAN)
@@ -188,21 +193,34 @@ class MirrorDataChannel(
 ) : AdbTransport.StreamHandler {
 
     private val framers = HashMap<Int, ReqFramer>()
+    private val requestCounts = HashMap<Int, Long>()
 
     override fun onOpen(stream: MirrorStream) {
         framers[stream.localId] = ReqFramer()
+        requestCounts[stream.localId] = 0L
         logger.log("MIRROR data stream open (local ${stream.localId})")
         host.onDataStreamOpen(stream)
     }
 
     override fun onClose(stream: MirrorStream) {
         framers.remove(stream.localId)
+        requestCounts.remove(stream.localId)
         host.onDataStreamClosed(stream)
     }
 
     override fun onData(stream: MirrorStream, data: ByteArray) {
-        framers.getOrPut(stream.localId) { ReqFramer() }.feed(data) { type, _ ->
-            if (type == REQ_DATA_NEXT) host.onFrameRequested(stream) else stream.write(req(0x7F02, null))
+        framers.getOrPut(stream.localId) { ReqFramer() }.feed(data) { type, body ->
+            if (type == REQ_DATA_NEXT) {
+                val count = (requestCounts[stream.localId] ?: 0L) + 1L
+                requestCounts[stream.localId] = count
+                if (count <= 5L || count % 100L == 0L) {
+                    logger.log("DIAG RX mirror frame-request #$count bodyBytes=${body.size} stream=${stream.localId}")
+                }
+                host.onFrameRequested(stream)
+            } else {
+                logger.log("DIAG RX unexpected mirror data message type=0x${type.toString(16)} bodyBytes=${body.size} stream=${stream.localId}")
+                stream.write(req(0x7F02, null))
+            }
         }
     }
 
@@ -212,6 +230,18 @@ class MirrorDataChannel(
         /** One frame on the wire: int32 LE length + Annex-B bytes (non-movie mode). */
         fun frame(data: ByteArray): ByteArray =
             ByteBuffer.allocate(4 + data.size).order(ByteOrder.LITTLE_ENDIAN).putInt(data.size).put(data).array()
+
+        /**
+         * Send SPS/PPS and the first IDR as one access unit. Some Carbit receiver
+         * implementations may consume exactly one length-prefixed unit per pull;
+         * placing two length-prefixed units in one response is therefore unsafe.
+         */
+        fun frameWithCodecConfig(codecConfig: ByteArray, keyFrame: ByteArray): ByteArray {
+            val accessUnit = ByteArray(codecConfig.size + keyFrame.size)
+            codecConfig.copyInto(accessUnit, 0)
+            keyFrame.copyInto(accessUnit, codecConfig.size)
+            return frame(accessUnit)
+        }
 
         val NO_FRAME = ByteArray(4)
     }

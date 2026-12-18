@@ -35,6 +35,10 @@ class AdbTransport(
     inner class Stream(override val localId: Int, val remoteId: Int, val service: String, val handler: StreamHandler) : MirrorStream {
         private val queue = ArrayDeque<Queued>()
         private var canSend = true
+        private var awaitingWriteOkay = false
+        private var writeOrdinal = 0L
+        private var okayOrdinal = 0L
+        private var lastWriteAtNs = 0L
         @Volatile override var closed = false
             private set
 
@@ -57,18 +61,36 @@ class AdbTransport(
         override fun clearBacklog() = synchronized(this) { queue.clear() }
 
         internal fun onRemoteOkay() {
-            synchronized(this) { canSend = true }
+            val ack = synchronized(this) {
+                val matched = awaitingWriteOkay
+                val latencyMs = if (matched) ((System.nanoTime() - lastWriteAtNs) / 1_000_000L) else -1L
+                if (matched) {
+                    awaitingWriteOkay = false
+                    okayOrdinal++
+                }
+                canSend = true
+                if (matched) Triple(okayOrdinal, latencyMs, queue.size) else null
+            }
+            if (service == "tcp:10920" && ack != null && (ack.first <= 5L || ack.first % 50L == 0L)) {
+                logger.log("DIAG ADB video WRTE-OKAY #${ack.first} latency=${ack.second}ms queuedChunks=${ack.third} local=$localId remote=$remoteId")
+            }
             pump()
         }
 
         private fun pump() {
-            val chunk = synchronized(this) {
+            val next = synchronized(this) {
                 if (!canSend || closed) return
                 val c = queue.poll() ?: return
                 canSend = false
-                c.bytes
+                awaitingWriteOkay = true
+                lastWriteAtNs = System.nanoTime()
+                writeOrdinal++
+                Triple(c.bytes, writeOrdinal, queue.size)
             }
-            sendPacket(CMD_WRTE, localId, remoteId, chunk)
+            if (service == "tcp:10920" && (next.second <= 5L || next.second % 50L == 0L)) {
+                logger.log("DIAG ADB video WRTE #${next.second} bytes=${next.first.size} queuedChunks=${next.third} local=$localId remote=$remoteId")
+            }
+            sendPacket(CMD_WRTE, localId, remoteId, next.first)
         }
 
         fun close() {
@@ -91,6 +113,8 @@ class AdbTransport(
     private val streams = ConcurrentHashMap<Int, Stream>()
     private val nextLocalId = AtomicInteger(1)
     private val writeLock = Any()
+    private var videoUsbPackets = 0L
+    private var videoUsbBytes = 0L
     @Volatile private var maxData = 4096
     private var readThread: Thread? = null
 
@@ -249,11 +273,19 @@ class AdbTransport(
             .putInt(cmd).putInt(arg0).putInt(arg1).putInt(payload.size)
             .putInt(payload.sumOf { it.toInt() and 0xFF })
             .putInt(cmd xor -1).array()
+        val txStream = if (cmd == CMD_WRTE) streams[arg0] else null
         try {
             synchronized(writeLock) {
                 conn.output.write(header)
                 if (payload.isNotEmpty()) conn.output.write(payload)
                 conn.output.flush()
+            }
+            if (txStream?.service == "tcp:10920") {
+                videoUsbPackets++
+                videoUsbBytes += 24L + payload.size
+                if (videoUsbPackets <= 5 || videoUsbPackets % 50L == 0L) {
+                    logger.log("DIAG USB TX video packet #${videoUsbPackets} payload=${payload.size} cumulativeWireBytes=${videoUsbBytes} local=${txStream.localId} remote=${txStream.remoteId}")
+                }
             }
         } catch (e: IOException) {
             logger.log("write failed: ${e.message}")
