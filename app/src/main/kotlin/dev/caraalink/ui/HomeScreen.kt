@@ -119,7 +119,7 @@ private fun stopLink(context: Context) {
 }
 
 @Composable
-fun HomeScreen(onOpenSettings: () -> Unit) {
+fun HomeScreen(onOpenSettings: () -> Unit, onOpenDiagnostics: () -> Unit, onConnect: () -> Unit) {
     val serverRunning = rememberServerRunning()
     val connection = rememberConnection()
     val carConnected = connection.phase.isCarConnected()
@@ -214,26 +214,29 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                 Telltale(painterResource(R.drawable.ic_car), stringResource(R.string.tile_car), if (carConnected) Lamp.ON else Lamp.OFF)
             }
             Spacer(Modifier.height(16.dp))
-            HomeActions(state, connection)
+            HomeActions(state, connection, onConnect)
+            Text("USB when plugged in  •  Wireless otherwise", color = Dash.Muted, fontSize = 11.sp, textAlign = TextAlign.Center)
             SendLogsLink()
+            Spacer(Modifier.height(8.dp))
+            DashBottomNav(onDiagnostics = onOpenDiagnostics, onSettings = onOpenSettings)
         }
     }
 }
 
 /** The main and secondary actions; each state offers its own next step. */
 @Composable
-private fun HomeActions(state: HomeState, connection: ConnectionSnapshot) {
+private fun HomeActions(state: HomeState, connection: ConnectionSnapshot, onConnect: () -> Unit) {
     val context = LocalContext.current
     when (state) {
-        HomeState.READY -> GlowButton(stringResource(R.string.home_connect_wireless), { startHotspot(context) })
+        HomeState.READY -> GlowButton(stringResource(R.string.home_connect_wireless), onConnect)
         HomeState.SEARCHING, HomeState.CONNECTING -> DashLink(stringResource(R.string.fgs_stop)) { stopLink(context) }
         HomeState.CONNECTED -> if (connection.link == CarLink.WIRELESS) DashLink(stringResource(R.string.home_disconnect)) { stopLink(context) }
         HomeState.NEEDS_TAP -> AmberButton(stringResource(R.string.open_aa), { AndroidAutoServer.openSettings(context) })
-        HomeState.NOT_FOUND -> GlowButton(stringResource(R.string.home_try_again), { startHotspot(context) })
+        HomeState.NOT_FOUND -> GlowButton(stringResource(R.string.home_try_again), onConnect)
         HomeState.WIFI_OFF -> {
             AmberButton(stringResource(R.string.home_wifi_settings), { context.startActivity(Intent(Settings.Panel.ACTION_WIFI)) })
             Spacer(Modifier.height(4.dp))
-            DashLink(stringResource(R.string.home_try_again)) { startHotspot(context) }
+            DashLink(stringResource(R.string.home_try_again), onConnect)
         }
         HomeState.HOTSPOT_OFF -> {
             AmberButton(stringResource(R.string.home_hotspot_settings), { openHotspotSettings(context) })
