@@ -15,10 +15,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.aa.AaSessionProbe
 import dev.caraalink.aa.AaTlsReceiver
 import dev.caraalink.aa.AaVersionProbe
 import dev.caraalink.service.UsbLinkForegroundService
+import dev.caraalink.diagnostics.ConnectionDiagnosticsActivity
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.ui.AboutScreen
 import dev.caraalink.ui.HelpScreen
@@ -28,7 +30,7 @@ import dev.caraalink.ui.SetupScreen
 import dev.caraalink.ui.startHotspot
 import dev.caraalink.usb.isCarAccessory
 import dev.caraalink.wireless.HotspotDiscovery
-import dev.caraalink.ui.theme.OtoBridgeTheme
+import dev.caraalink.ui.theme.DashLinkTheme
 
 enum class Screen { SETUP, HOME, SETTINGS, HELP, ABOUT }
 
@@ -38,6 +40,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         private const val TAG = "MainActivity"
         private const val AUTO_CONNECT_DELAY_MS = 1_500L
+        private const val ACTION_QUICK_CONNECT = "dev.caraalink.action.QUICK_CONNECT"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,7 +59,7 @@ class MainActivity : ComponentActivity() {
         maybeStartAaTls(intent)
         val firstScreen = if (AppSettings.setupComplete(this)) Screen.HOME else Screen.SETUP
         setContent {
-            OtoBridgeTheme {
+            DashLinkTheme {
                 var screen by rememberSaveable { mutableStateOf(firstScreen) }
                 var fromSettings by rememberSaveable { mutableStateOf(false) }
                 val back = {
@@ -74,6 +77,8 @@ class MainActivity : ComponentActivity() {
                     )
                     Screen.HOME -> HomeScreen(
                         onOpenSettings = { screen = Screen.SETTINGS },
+                        onOpenDiagnostics = { startActivity(Intent(this, ConnectionDiagnosticsActivity::class.java)) },
+                        onConnect = { quickConnect() },
                     )
                     Screen.SETTINGS -> SettingsScreen(
                         onBack = back,
@@ -85,6 +90,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        if (intent?.action == ACTION_QUICK_CONNECT) window.decorView.post { quickConnect() }
     }
 
     /**
@@ -192,14 +198,14 @@ class MainActivity : ComponentActivity() {
     }
 
     /** The car's cable first, then this phone's hotspot. A car plugged in before the app was opened sends no second event. */
-    private fun connectToWhatIsThere() {
+    private fun connectToWhatIsThere(forceWireless: Boolean = false) {
         if (!dev.caraalink.ui.shouldAutoConnect(dev.caraalink.connection.ConnectionStateHolder.snapshot)) return
         val usb = getSystemService(UsbManager::class.java)
         val plugged = usb.accessoryList?.firstOrNull()
         Log.i(TAG, "connectToWhatIsThere: accessory=${plugged?.manufacturer}/${plugged?.model}")
         if (plugged != null && isCarAccessory(plugged)) {
             if (usb.hasPermission(plugged)) startCable(plugged) else askForCable(usb, plugged)
-        } else if (HotspotDiscovery.hotspotNetworks(this).isNotEmpty()) {
+        } else if (forceWireless || HotspotDiscovery.hotspotNetworks(this).isNotEmpty()) {
             startHotspot(this)
         }
     }
@@ -218,6 +224,18 @@ class MainActivity : ComponentActivity() {
         Log.i(TAG, "onNewIntent: action=${intent.action}")
         maybeAutoStartOnAttach(intent)
         maybeStartAaTls(intent)
+        if (intent.action == ACTION_QUICK_CONNECT) window.decorView.post { quickConnect() }
+    }
+
+    /** One tap: use USB when the head unit is attached; otherwise start wireless discovery. */
+    private fun quickConnect() {
+        window.decorView.removeCallbacks(autoConnect)
+        if (!AndroidAutoServer.isRunning()) {
+            val opened = AndroidAutoServer.openSettings(this)
+            if (!opened) Toast.makeText(this, "Open Android Auto and enable Start head unit server.", Toast.LENGTH_LONG).show()
+            return
+        }
+        connectToWhatIsThere(forceWireless = true)
     }
 
 }
