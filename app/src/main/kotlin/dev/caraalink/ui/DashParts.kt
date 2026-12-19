@@ -169,6 +169,27 @@ fun DashLink(text: String, onClick: () -> Unit) {
     )
 }
 
+
+/** Primary app navigation: Home, Diagnostics and Settings. */
+@Composable
+fun DashBottomNav(onDiagnostics: () -> Unit, onSettings: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(20.dp)).background(Dash.Tile)
+            .border(1.dp, Dash.TileBorder, RoundedCornerShape(20.dp))
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("HOME", color = Dash.Teal, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.weight(1f).padding(vertical = 10.dp), textAlign = TextAlign.Center)
+        Text("DIAGNOSTICS", color = Dash.Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(onClick = onDiagnostics).padding(vertical = 10.dp), textAlign = TextAlign.Center)
+        Text("SETTINGS", color = Dash.Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(onClick = onSettings).padding(vertical = 10.dp), textAlign = TextAlign.Center)
+    }
+}
+
 /** The app's version and build, under the wordmark and at the foot of Settings. */
 @Composable
 fun Byline(modifier: Modifier = Modifier) {
