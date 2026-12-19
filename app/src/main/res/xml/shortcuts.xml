@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="quick_connect"
+        android:enabled="true"
+        android:icon="@drawable/ic_dashlink_mark"
+        android:shortcutShortLabel="@string/shortcut_connect_short"
+        android:shortcutLongLabel="@string/shortcut_connect_long">
+        <intent
+            android:action="dev.caraalink.action.QUICK_CONNECT"
+            android:targetPackage="io.github.nazall.otobridge"
+            android:targetClass="dev.caraalink.MainActivity" />
+    </shortcut>
+</shortcuts>
