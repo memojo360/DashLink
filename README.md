@@ -11,7 +11,7 @@ DashLink runs on your Android phone, starts a local Android Auto head-unit sessi
 
 ## Project status
 
-**DashLink 2.2.0** is the branded continuation of the Haima 8S-compatible 2.1.0 stable build. This release focuses on the app identity and interface; the working USB, wireless, video and transport implementation is intentionally retained.
+**DashLink 2.3.0** adds the Connected Drive launcher icon, a refreshed home dashboard with Home / Diagnostics / Settings navigation, a launcher one-tap Connect shortcut, and USB-first / wireless-fallback connection handling. The proven Haima 8S USB, wireless, video and transport implementation is intentionally retained. Run Android CI and test on the Haima 8S before treating this as a stable release.
 
 The Haima 8S compatibility work is documented in [HAIMA_8S_COMPATIBILITY.md](HAIMA_8S_COMPATIBILITY.md). Please report test results with the phone model, car model/year, connection method and diagnostic logs.
 
@@ -28,11 +28,11 @@ The app guides you through the initial setup:
 1. Allow the requested permissions.
 2. Enable Android Auto developer mode.
 3. Start Android Auto's head-unit server.
-4. Connect by USB, or connect the car to your phone's hotspot and start a wireless session.
+4. Tap **Connect to car**. DashLink checks for a compatible USB accessory first and starts wireless discovery when no wired connection is present. You can also use the **Connect** shortcut from the launcher app-shortcut menu.
 
 ## Troubleshooting
 
-- **Android Auto needs a tap:** open Android Auto, tap the three-dot menu, and start the head-unit server.
+- **Android Auto needs a tap:** DashLink opens Android Auto's controls. Tap the three-dot menu and start the head-unit server. Android Auto does not expose a supported public API to start this server silently.
 - **Black car display:** keep the car's phone-link screen open, check the USB data connection, and send DashLink diagnostic logs.
 - **Charging only:** the cable or port is not carrying data. Try a known data cable and the car's dedicated USB data port.
 - **Wireless discovery fails:** keep Wi-Fi enabled and confirm the car is connected to the phone's hotspot.
