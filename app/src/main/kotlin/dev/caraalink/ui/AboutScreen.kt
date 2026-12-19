@@ -25,7 +25,7 @@ import dev.caraalink.BuildConfig
 import dev.caraalink.R
 
 private const val CREDIT_URL = "https://github.com/JObersi10/CarAALink"
-private const val SOURCE_URL = "https://github.com/memojo360/OtoBridge"
+private const val SOURCE_URL = "https://github.com/memojo360/DashLink"
 private const val LICENSE_URL = "$SOURCE_URL/blob/main/LICENSE"
 private const val ALL_CREDITS_URL = "$SOURCE_URL#credits"
 
@@ -39,7 +39,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    painterResource(R.drawable.ic_stat_bridge),
+                    painterResource(R.drawable.ic_dashlink_mark),
                     contentDescription = null,
                     tint = Dash.Teal,
                     modifier = Modifier.size(42.dp),
