@@ -9,7 +9,7 @@ run-name: >-
 
 on:
   push:
-    branches: [main, haima-8s-compat, dashlink-2.3.0, dashlink-2.3.1]
+    branches: [main, haima-8s-compat, dashlink-2.3.0, dashlink-2.3.1, dashlink-2.3.2]
   pull_request:
 
 permissions:
