@@ -111,48 +111,72 @@ fun SetupScreen(onDone: () -> Unit, onConnectWireless: () -> Unit) {
     }
 
     Surface(Modifier.fillMaxSize().dashGlow(Dash.GlowIdle), color = Color.Transparent, contentColor = Dash.Text) {
-        Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
             BrandBar()
-            Column(Modifier.padding(horizontal = 24.dp)) {
-                Text(stringResource(R.string.setup_title), style = MaterialTheme.typography.headlineMedium)
-                Spacer(Modifier.height(4.dp))
-                Text(stringResource(R.string.setup_subtitle), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(20.dp))
-
-                StepCard(1, step, R.string.setup_perm_title, R.string.setup_perm_body) {
-                    GlowButton(stringResource(R.string.setup_perm_button), {
-                        if (requested) {
-                            context.startActivity(
-                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
-                        } else {
-                            askPermissions.launch(SETUP_PERMISSIONS)
-                        }
-                    })
-                }
-                StepCard(2, step, R.string.setup_dev_title, R.string.setup_dev_body) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        GlowButton(stringResource(R.string.open_aa), { AndroidAutoServer.openSettings(context) })
-                        TextButton(onClick = {
-                            AppSettings.setDevModeConfirmed(context, true)
-                            step = 3
-                        }) { Text(stringResource(R.string.setup_dev_done)) }
+            Spacer(Modifier.height(18.dp))
+            // A dashboard-style setup header, with the current connection stage made explicit.
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)),
+            ) {
+                Column(Modifier.padding(20.dp)) {
+                    Text("GETTING STARTED", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(10.dp))
+                    Text("Make every drive connected.", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(6.dp))
+                    Text("A quick one-time setup. DashLink will take care of the connection after this.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(18.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("STEP ${step.coerceAtMost(4)} OF 4", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.weight(1f))
+                        Text("${((step.coerceIn(1, 5) - 1) * 25)}% complete", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    Spacer(Modifier.height(8.dp))
+                    androidx.compose.material3.LinearProgressIndicator(
+                        progress = { (step.coerceIn(1, 5) - 1) / 4f },
+                        modifier = Modifier.fillMaxWidth().height(6.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                    )
                 }
-                StepCard(3, step, R.string.setup_server_title, R.string.setup_server_body) {
-                    Column {
-                        MenuHint(stringResource(R.string.menu_start_server))
-                        Spacer(Modifier.height(12.dp))
-                        GlowButton(stringResource(R.string.open_aa), { AndroidAutoServer.openSettings(context) })
-                    }
-                }
-                StepCard(4, step, R.string.setup_car_title, R.string.setup_car_body) {
-                    TextButton(onClick = onConnectWireless) { Text(stringResource(R.string.home_connect_wireless)) }
-                }
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { SendLogsLink() }
-                Spacer(Modifier.height(24.dp))
             }
+            Spacer(Modifier.height(18.dp))
+            Text("CONNECTION CHECKLIST", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(10.dp))
+            StepCard(1, step, R.string.setup_perm_title, R.string.setup_perm_body) {
+                GlowButton(stringResource(R.string.setup_perm_button), {
+                    if (requested) {
+                        context.startActivity(
+                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    } else {
+                        askPermissions.launch(SETUP_PERMISSIONS)
+                    }
+                })
+            }
+            StepCard(2, step, R.string.setup_dev_title, R.string.setup_dev_body) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    GlowButton(stringResource(R.string.open_aa), { AndroidAutoServer.openSettings(context) })
+                    TextButton(onClick = {
+                        AppSettings.setDevModeConfirmed(context, true)
+                        step = 3
+                    }) { Text(stringResource(R.string.setup_dev_done)) }
+                }
+            }
+            StepCard(3, step, R.string.setup_server_title, R.string.setup_server_body) {
+                Column {
+                    MenuHint(stringResource(R.string.menu_start_server))
+                    Spacer(Modifier.height(12.dp))
+                    GlowButton(stringResource(R.string.open_aa), { AndroidAutoServer.openSettings(context) })
+                }
+            }
+            StepCard(4, step, R.string.setup_car_title, R.string.setup_car_body) {
+                GlowButton(stringResource(R.string.home_connect_wireless), onConnectWireless)
+            }
+            Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.Center) { SendLogsLink() }
+            Spacer(Modifier.height(24.dp))
         }
     }
 }
