@@ -2,21 +2,27 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path
-        android:pathData="M37,29 C41,20 47,15 54,15 C61,15 67,20 71,29 M27,35 C33,22 43,15 54,15 C65,15 75,22 81,35"
-        android:strokeColor="#FF5EEAD4" android:strokeWidth="6"
+    <!-- Connected-drive arcs -->
+    <path android:pathData="M35,29 C40,21 47,17 54,17 C61,17 68,21 73,29"
+        android:strokeColor="#FF20D6C2" android:strokeWidth="6.5"
         android:strokeLineCap="round" android:fillColor="@android:color/transparent"/>
-    <path
-        android:pathData="M20,63 L26,48 C28,43 32,40 38,40 L70,40 C76,40 80,43 82,48 L88,63 L88,75 C88,81 84,85 78,85 L30,85 C24,85 20,81 20,75 Z"
-        android:fillColor="#FF5EEAD4"/>
-    <path
-        android:pathData="M34,48 L74,48 L79,61 L29,61 Z"
-        android:fillColor="#102A38"/>
-    <path
-        android:pathData="M30,70 L39,70 M69,70 L78,70"
-        android:strokeColor="#102A38" android:strokeWidth="5"
+    <path android:pathData="M27,39 C34,28 43,23 54,23 C65,23 74,28 81,39"
+        android:strokeColor="#FF20D6C2" android:strokeWidth="6.5"
         android:strokeLineCap="round" android:fillColor="@android:color/transparent"/>
-    <path
-        android:pathData="M32,82 A5,5 0,1 0,32.01 82 Z M76,82 A5,5 0,1 0,76.01 82 Z"
-        android:fillColor="#102A38"/>
+    <!-- Front-facing vehicle -->
+    <path android:pathData="M17,70 L24,49 C27,40 33,36 42,36 L66,36 C75,36 81,40 84,49 L91,70 L91,78 C91,86 86,91 78,91 L30,91 C22,91 17,86 17,78 Z"
+        android:fillColor="#FF20D6C2"/>
+    <!-- Windshield -->
+    <path android:pathData="M34,44 L74,44 L80,63 L28,63 Z"
+        android:fillColor="#FF0B2938"/>
+    <!-- Door / grille details -->
+    <path android:pathData="M29,69 C29,66 31,64 34,64 L45,64 C49,64 51,66 51,69 C51,72 49,74 45,74 L34,74 C31,74 29,72 29,69 Z
+        M57,69 C57,66 59,64 63,64 L74,64 C77,64 79,66 79,69 C79,72 77,74 74,74 L63,74 C59,74 57,72 57,69 Z"
+        android:fillColor="#FF0B2938"/>
+    <!-- Dark lower bumper and pale lamps -->
+    <path android:pathData="M23,79 C31,76 40,76 54,76 C68,76 77,76 85,79 L81,88 L27,88 Z"
+        android:fillColor="#FF0B2938"/>
+    <path android:pathData="M29,82 C29,78 32,75 36,75 C40,75 43,78 43,82 C43,86 40,89 36,89 C32,89 29,86 29,82 Z
+        M65,82 C65,78 68,75 72,75 C76,75 79,78 79,82 C79,86 76,89 72,89 C68,89 65,86 65,82 Z"
+        android:fillColor="#FF8DEFE2"/>
 </vector>
