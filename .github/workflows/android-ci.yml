@@ -1,4 +1,5 @@
 name: Android CI
+# Retry trigger after cancelled runner-queue attempt (2026-12-30).
 # Auto-labels each run in the Actions list instead of a generic "Android
 # CI" repeated for every single run: a PR build names itself after the PR
 # (number + title), anything else after the branch and short commit.
