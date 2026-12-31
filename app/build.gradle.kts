@@ -24,9 +24,9 @@ android {
         applicationId = "io.github.nazall.otobridge"
         minSdk = 29
         targetSdk = 34
-        versionCode = 21
-        versionName = "2.3.3"
-        buildConfigField("String", "GIT_SHA", "\"${gitSha()}\"")
+        versionCode = 22
+        versionName = "2.3.4"
+        buildConfigField("String", "GIT_SHA", "\"\${gitSha()}\"")
     }
 
     buildFeatures {
@@ -39,11 +39,6 @@ android {
     }
 
     signingConfigs {
-        // Committed on purpose (see .gitignore) so every debug build --
-        // local, CI, anyone's machine -- signs with the same key. Without
-        // this, each environment's auto-generated ~/.android/debug.keystore
-        // differs, so swapping a locally-built APK for a CI-built one (or
-        // vice versa) fails to install with INSTALL_FAILED_UPDATE_INCOMPATIBLE.
         getByName("debug") {
             storeFile = file("debug.keystore")
             storePassword = "android"
@@ -86,7 +81,8 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.activity:activity-compose:1.9.0")
-    debugImplementation("androidx.compose.ui:ui-tooling")
+    implementation("androidx.activity:activity-compose:1.9.0")
+    implementation("androidx.compose.ui:ui-tooling")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.mockito:mockito-core:5.11.0")
