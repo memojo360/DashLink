@@ -26,7 +26,7 @@ android {
         targetSdk = 34
         versionCode = 22
         versionName = "2.3.4"
-        buildConfigField("String", "GIT_SHA", "\"\${gitSha()}\"")
+        buildConfigField("String", "GIT_SHA", "\"${gitSha()}\"")
     }
 
     buildFeatures {
